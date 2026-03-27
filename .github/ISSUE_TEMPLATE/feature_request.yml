@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest an improvement to the generic adapter contract, demo flow, or host integration shape.
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the feature in a way that keeps the shared adapter contract generic.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What limitation or pain point are you trying to solve?
+      placeholder: The current adapter prototype does not cover ...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What would you like to add or change?
+      placeholder: Add support for ...
+    validations:
+      required: true
+  - type: textarea
+    id: generic_boundary
+    attributes:
+      label: Generic boundary
+      description: Explain how this change stays generic instead of binding the project to one host.
+      placeholder: This remains generic because ...
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      placeholder: Other approaches you considered.
+    validations:
+      required: false
+  - type: textarea
+    id: impact
+    attributes:
+      label: Expected impact
+      description: Mention protocol, runtime, testing, or host-adapter impact.
+      placeholder: This would affect ...
+    validations:
+      required: false
