@@ -6,6 +6,71 @@ Generic WeChat-style channel adapter for claw-based hosts.
 
 ## 中文说明
 
+### 项目缘起
+
+我最初关注到，微信接入 clawbot 已经有一条现成命令：
+
+```powershell
+npx -y @tencent-weixin/openclaw-weixin-cli@latest install
+```
+
+这条命令面向的是 `OpenClaw` 的接入路径，本身很有价值，但也暴露了一个现实问题：
+当前 WeChat 风格 channel 与 clawbot 的集成方式，天然更偏向某一个既有 host 的实现形态，而不是一套可以被更多 claw host 直接复用的通用 adapter contract。
+
+于是这个项目的出发点就变得很明确：
+
+- 不是重复做一套只服务单一 host 的专用接入
+- 而是把已有接入思路里真正通用的部分抽出来
+- 让更多不同类型的 claw host 都能接入 WeChat 风格 channel，并复用同一套边界
+
+### 我做了什么、发现了什么、准备怎么做
+
+在这个过程中，我先把问题拆成了几个层面：
+
+- connector runtime 到底要向 host 暴露什么
+- host 真正需要依赖的公共边界是什么
+- 哪些能力是通用 contract，哪些只是某个 host 的内部实现
+
+继续往下做之后，逐步确认了几个关键发现：
+
+- 真正需要标准化的不是某个 host 的内部调用方式，而是 connector boundary
+- 这条边界至少要覆盖：
+  - inbound normalized events
+  - outbound send commands
+  - runtime lifecycle events
+  - capability negotiation
+  - media handoff rules
+- 如果让某个单一 host 反向定义公共协议，后续其他 claw host 的接入成本会很高
+- 因此更合理的方向是：
+  - 保持 adapter core 通用
+  - 把 host-specific 逻辑压缩成薄适配层
+  - 让不同 claw host 复用同一套协议和运行时边界
+
+基于这些判断，这个仓库当前采取的方案是：
+
+- 先定义 protocol schema
+- 再提供 Python host SDK 与本地校验器
+- 再做一个 mock Weixin connector
+- 再通过 fake host 和本地 WebSocket demo 验证这条通用链路是否站得住
+
+### 当前已经做成了什么
+
+到目前为止，这个项目已经不是一个纯规划仓库，而是一个可运行的原型基线：
+
+- 已经有协议 schema，可以约束 normalized event、send command、runtime status
+- 已经有 Python SDK 和本地 validator，能消费和校验这套 contract
+- 已经有 mock Weixin connector，用来模拟 QR 登录风格的 channel runtime
+- 已经有 fake host，用来验证 host 侧如何消费事件、发送命令、在 degraded/error 时 fail-closed
+- 已经有本地 in-memory demo 和 WebSocket demo，可以验证这套通用边界在真实会话流程里是否成立
+- 已经有测试，覆盖 schema 规则、原型流程和 WebSocket roundtrip
+
+换句话说，这个仓库当前的定位是：
+
+- 不是某一个既有 claw 的专用插件
+- 也不是生产环境成品
+- 而是一套面向各类 claw host 的通用 WeChat-style adapter prototype
+- 用来验证公共 contract、沉淀适配边界，并为后续真实 host 接入打基础
+
 ### 当前状态
 
 当前仓库已经是一个可运行的原型基线，不再只是文档骨架。
@@ -112,6 +177,58 @@ python -m unittest discover -s tests -v
 MIT
 
 ## English
+
+### Why This Project Exists
+
+One starting point for this project was the existing WeChat-to-clawbot installation command:
+
+```powershell
+npx -y @tencent-weixin/openclaw-weixin-cli@latest install
+```
+
+That command is valuable, but it is clearly oriented toward the `OpenClaw` integration path. The broader problem is that WeChat-style channel integration with clawbot should not depend on a single host's internal shape if the goal is to support more claw-based hosts.
+
+This repository exists to extract the reusable part of that integration model and turn it into a generic adapter contract that more claw hosts can adopt.
+
+### What I Did, What I Found, and What I Plan to Do
+
+The work started by separating a few questions:
+
+- what a connector runtime should expose to a host
+- what the host actually needs from a shared contract
+- which behaviors are generic contract concerns versus host-internal implementation details
+
+That led to several conclusions:
+
+- the thing that needs standardization is the connector boundary, not one host's internal calling convention
+- the shared boundary needs to cover:
+  - inbound normalized events
+  - outbound send commands
+  - runtime lifecycle events
+  - capability negotiation
+  - media handoff rules
+- if a single host is allowed to redefine the shared contract, supporting other claw hosts becomes much harder
+- the better approach is to keep the adapter core generic and make host-specific integrations thin layers on top
+
+Based on that, the repository currently follows this path:
+
+- define protocol schemas first
+- provide a Python host SDK and local validator
+- implement a mock Weixin connector
+- validate the contract through a fake host and local WebSocket demos
+
+### What It Is Today
+
+At this point, the repository is no longer just a planning workspace. It is a runnable prototype baseline:
+
+- protocol schemas define normalized events, send commands, and runtime status
+- the Python SDK and validator can consume and enforce the shared contract
+- the mock Weixin connector simulates a QR-login style channel runtime
+- the fake host validates event consumption, outbound sending, and fail-closed behavior under degraded or error conditions
+- local in-memory and WebSocket demos exercise the shared boundary in a realistic session flow
+- tests cover schema rules, prototype flow, and WebSocket roundtrip behavior
+
+In other words, this repository is not a host-specific plugin and not a production-ready deliverable yet. It is a generic WeChat-style adapter prototype intended to validate the shared contract and prepare for real host integrations.
 
 ### Status
 
