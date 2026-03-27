@@ -1,0 +1,1 @@
+"""Weixin connector package."""

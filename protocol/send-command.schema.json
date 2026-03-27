@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://generic-claw-channel-adapter.local/protocol/send-command.schema.json",
+  "title": "SendCommand",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "type",
+    "request_id",
+    "chat_id"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "type": {
+      "const": "send"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "chat_id": {
+      "type": "string"
+    },
+    "text": {
+      "type": ["string", "null"]
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "ref"],
+        "properties": {
+          "kind": {
+            "enum": ["image"]
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "reply_to": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": false
+}

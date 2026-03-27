@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://generic-claw-channel-adapter.local/protocol/runtime-status.schema.json",
+  "title": "RuntimeStatus",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "type",
+    "connector_id",
+    "state"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "type": {
+      "enum": ["status", "qr", "login_required", "login_success", "degraded", "error", "capabilities"]
+    },
+    "connector_id": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "starting",
+        "login_required",
+        "qr_pending",
+        "authorizing",
+        "ready",
+        "degraded",
+        "error",
+        "stopped"
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "interactive_login": {
+          "type": "boolean"
+        },
+        "receive_text": {
+          "type": "boolean"
+        },
+        "send_text": {
+          "type": "boolean"
+        },
+        "receive_image": {
+          "type": "boolean"
+        },
+        "send_image": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "interactive_login",
+        "receive_text",
+        "send_text",
+        "receive_image",
+        "send_image"
+      ],
+      "additionalProperties": false
+    },
+    "expires_at_ms": {
+      "type": ["integer", "null"]
+    },
+    "message": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": false
+}

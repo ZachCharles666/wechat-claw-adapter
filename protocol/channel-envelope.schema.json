@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://generic-claw-channel-adapter.local/protocol/channel-envelope.schema.json",
+  "title": "ChannelEnvelope",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "type",
+    "channel",
+    "connector_id",
+    "message_id",
+    "chat_id",
+    "metadata",
+    "timestamp_ms"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "type": {
+      "const": "message"
+    },
+    "channel": {
+      "type": "string"
+    },
+    "connector_id": {
+      "type": "string"
+    },
+    "message_id": {
+      "type": "string"
+    },
+    "chat_id": {
+      "type": "string"
+    },
+    "sender_id": {
+      "type": "string"
+    },
+    "sender_display": {
+      "type": "string"
+    },
+    "text": {
+      "type": ["string", "null"]
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "ref"],
+        "properties": {
+          "kind": {
+            "enum": ["image"]
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "raw_type",
+        "is_group"
+      ],
+      "properties": {
+        "raw_type": {
+          "type": "string"
+        },
+        "is_group": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "timestamp_ms": {
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false
+}
