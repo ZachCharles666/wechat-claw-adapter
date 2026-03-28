@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from .models import NormalizedEvent, RuntimeEvent
+from .models import NormalizedEvent, RuntimeEvent, SendResult
 
 
 class EventHandler(Protocol):
@@ -11,3 +11,6 @@ class EventHandler(Protocol):
 
     def on_runtime_event(self, event: RuntimeEvent) -> None:
         """Consume runtime lifecycle events such as ready, degraded, or qr."""
+
+    def on_send_result(self, result: SendResult) -> None:
+        """Consume an explicit outbound send result."""

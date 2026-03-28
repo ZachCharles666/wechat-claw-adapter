@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://generic-claw-channel-adapter.local/protocol/hello-ack.schema.json",
+  "title": "TransportHelloAck",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "type",
+    "connector_id",
+    "session_id"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "type": {
+      "const": "hello_ack"
+    },
+    "connector_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    },
+    "message": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": false
+}

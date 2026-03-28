@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://generic-claw-channel-adapter.local/protocol/send-error.schema.json",
+  "title": "SendError",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "type",
+    "connector_id",
+    "request_id",
+    "error_code"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "type": {
+      "const": "send_error"
+    },
+    "connector_id": {
+      "type": "string"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "error_code": {
+      "enum": [
+        "duplicate_request",
+        "connector_degraded",
+        "protocol_version_mismatch",
+        "timeout",
+        "internal_error",
+        "host_backpressure"
+      ]
+    },
+    "message": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": false
+}

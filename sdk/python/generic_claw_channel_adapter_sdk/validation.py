@@ -102,24 +102,6 @@ class SchemaValidator:
             if event_type != "capabilities" and "capabilities" in payload:
                 raise ValidationError("capabilities payload is only valid on capabilities events")
 
-    def _validate_rules(self, field_name: str, value: Any, rules: dict[str, Any]) -> None:
-        if "const" in rules and value != rules["const"]:
-            raise ValidationError(f"{field_name} must equal {rules['const']!r}")
-        if "enum" in rules and value not in rules["enum"]:
-            raise ValidationError(f"{field_name} must be one of {rules['enum']!r}")
-
-        expected_type = rules.get("type")
-        if expected_type is None:
-            return
-
-        if isinstance(expected_type, list):
-            if any(self._matches_type(item_type, value) for item_type in expected_type):
-                return
-            raise ValidationError(f"{field_name} does not match any allowed types {expected_type!r}")
-
-        if not self._matches_type(expected_type, value):
-            raise ValidationError(f"{field_name} must be of type {expected_type!r}")
-
     def _matches_type(self, expected_type: str, value: Any) -> bool:
         if expected_type == "string":
             return isinstance(value, str)

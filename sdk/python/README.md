@@ -6,6 +6,8 @@
 
 - 定义 host 如何消费 normalized event
 - 定义 host 如何发送 send command
+- 定义显式 `send_ack` / `send_error`
+- 定义显式 `hello` / `hello_ack` transport handshake
 - 提供本地 schema 校验和 WebSocket demo transport
 
 ## Non-goals
@@ -17,6 +19,7 @@
 ## Package Layout
 
 - `models.py`: protocol-facing dataclasses
+- `connector_runtime.py`: connector-owned runtime adapter boundary
 - `client.py`: host-facing client protocol
 - `handlers.py`: event handler interface
 - `validation.py`: local schema validator for the repository schema subset
@@ -25,9 +28,10 @@
 ## Expected Usage
 
 1. host 消费 runtime event 和 normalized message
-2. host 在 ready 状态下生成 `SendCommand`
-3. transport 将消息通过本地 WebSocket 或其他适配层传递
-4. host 在 degraded/error 下 fail closed
+2. host 消费显式 `SendAck` / `SendError`
+3. host 在 ready 状态下生成 `SendCommand`
+4. transport 通过 `hello` / `hello_ack` 建立本地 WebSocket 会话
+5. host 在 degraded/error 下 fail closed
 
 ## Import Path
 

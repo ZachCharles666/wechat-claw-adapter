@@ -9,7 +9,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 from connectors.weixin.src import MockWeixinConnector, SessionStore, WeixinConnectorConfig
 from hosts.fake_host import FakeHost
 from sdk.python.generic_claw_channel_adapter_sdk import InMemoryDemoLink, SchemaValidator, ValidationError
-from sdk.python.generic_claw_channel_adapter_sdk.models import RuntimeEvent
+from sdk.python.generic_claw_channel_adapter_sdk.models import MediaRef, RuntimeEvent, SendAck
 
 
 class PrototypeFlowTests(unittest.TestCase):
@@ -19,31 +19,47 @@ class PrototypeFlowTests(unittest.TestCase):
         self.host = FakeHost()
         self.demo = InMemoryDemoLink(connector=self.connector, host=self.host)
 
-    def test_bootstrap_message_and_send_roundtrip(self) -> None:
+    def test_bootstrap_messages_and_send_roundtrip(self) -> None:
         for event in self.connector.bootstrap_runtime_events():
             self.validator.validate("runtime-status.schema.json", event.to_payload())
             self.host.on_runtime_event(event)
 
         self.assertEqual(self.host.state.runtime_events[-1].state, "ready")
 
-        message = self.demo.deliver_message()
-        self.validator.validate("channel-envelope.schema.json", message.to_payload())
-        self.assertEqual(self.host.state.messages[-1].message_id, message.message_id)
+        messages = self.demo.deliver_messages()
+        self.assertEqual([media.kind for media in messages[0].media], ["image"])
+        self.assertEqual([media.kind for media in messages[1].media], ["file"])
+        for message in messages:
+            self.validator.validate("channel-envelope.schema.json", message.to_payload())
 
-        command = self.host.create_send_command("reply from test", request_id="req_test")
+        command = self.host.create_send_command(
+            "reply from test",
+            request_id="req_test",
+            media=[
+                MediaRef(
+                    kind="file",
+                    ref="host://fake-host/outbound/test-file",
+                    mime_type="text/plain",
+                    filename="test-file.txt",
+                    size_bytes=64,
+                )
+            ],
+        )
         self.validator.validate("send-command.schema.json", command.to_payload())
-        ack = self.demo.send(command)
-        self.assertEqual(ack.state, "ready")
-        self.assertEqual(ack.message, "accepted request req_test")
+        send_result = self.demo.send(command)
+        self.assertIsInstance(send_result, SendAck)
+        self.validator.validate("send-ack.schema.json", send_result.to_payload())
+        self.assertEqual(send_result.request_id, "req_test")
+        self.assertEqual(self.host.state.outbound_blocked_reason, None)
 
         second_command = self.host.create_send_command("reply from test 2", request_id="req_test_2")
-        self.validator.validate("send-command.schema.json", second_command.to_payload())
-        second_ack = self.demo.send(second_command)
-        self.assertEqual(second_ack.state, "degraded")
-        self.assertEqual(self.host.state.outbound_blocked_reason, "accepted request req_test_2; connector now degraded")
+        second_result = self.demo.send(second_command)
+        self.assertIsInstance(second_result, SendAck)
+        self.assertEqual(self.host.state.runtime_events[-1].state, "degraded")
+        self.assertEqual(self.host.state.outbound_blocked_reason, "degraded")
 
         with self.assertRaises(RuntimeError):
-            self.host.create_send_command("should fail after second send", request_id="req_test_3")
+            self.host.create_send_command("should fail after degraded", request_id="req_test_3")
 
     def test_validator_rejects_missing_required_field(self) -> None:
         with self.assertRaises(ValidationError):
@@ -52,8 +68,8 @@ class PrototypeFlowTests(unittest.TestCase):
                 {
                     "protocol_version": "0.1",
                     "type": "send",
-                    "request_id": "req_missing_chat"
-                }
+                    "request_id": "req_missing_chat",
+                },
             )
 
     def test_validator_rejects_empty_send_command(self) -> None:
@@ -77,10 +93,11 @@ class PrototypeFlowTests(unittest.TestCase):
             event_type="degraded",
             connector_id="weixin-default",
             state="degraded",
-            message="connector degraded"
+            message="connector degraded",
+            payload={"close_reason": "degraded"},
         )
         self.host.on_runtime_event(event)
-        self.assertEqual(self.host.state.outbound_blocked_reason, "connector degraded")
+        self.assertEqual(self.host.state.outbound_blocked_reason, "degraded")
         with self.assertRaises(RuntimeError):
             self.host.create_send_command("should fail", request_id="req_after_degraded")
 

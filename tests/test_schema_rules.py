@@ -57,6 +57,20 @@ class SchemaRuleTests(unittest.TestCase):
                 },
             )
 
+    def test_media_kind_must_be_image_or_file(self) -> None:
+        with self.assertRaises(ValidationError):
+            self.validator.validate(
+                "send-command.schema.json",
+                {
+                    "protocol_version": "0.1",
+                    "type": "send",
+                    "request_id": "req_invalid_media_kind",
+                    "chat_id": "chat_demo",
+                    "text": None,
+                    "media": [{"kind": "video", "ref": "connector://video/1"}],
+                },
+            )
+
     def test_runtime_type_state_pair_must_match(self) -> None:
         with self.assertRaises(ValidationError):
             self.validator.validate(
@@ -69,3 +83,30 @@ class SchemaRuleTests(unittest.TestCase):
                     "message": "invalid state for login_success",
                 },
             )
+
+    def test_send_ack_requires_request_id(self) -> None:
+        with self.assertRaises(ValidationError):
+            self.validator.validate(
+                "send-ack.schema.json",
+                {
+                    "protocol_version": "0.1",
+                    "type": "send_ack",
+                    "connector_id": "weixin-default",
+                },
+            )
+
+    def test_invalid_protocol_version_is_rejected(self) -> None:
+        with self.assertRaises(ValidationError):
+            self.validator.validate(
+                "hello.schema.json",
+                {
+                    "protocol_version": "9.9",
+                    "type": "hello",
+                    "host_id": "fake-host",
+                    "session_id": "session-bad-version",
+                },
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

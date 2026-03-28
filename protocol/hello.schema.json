@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://generic-claw-channel-adapter.local/protocol/hello.schema.json",
+  "title": "TransportHello",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "type",
+    "host_id",
+    "session_id"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "type": {
+      "const": "hello"
+    },
+    "host_id": {
+      "type": "string"
+    },
+    "session_id": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

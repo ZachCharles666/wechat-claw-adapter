@@ -20,18 +20,24 @@ def main() -> int:
         validator.validate("runtime-status.schema.json", event.to_payload())
         host.on_runtime_event(event)
 
-    message = demo.deliver_message()
-    validator.validate("channel-envelope.schema.json", message.to_payload())
+    messages = demo.deliver_messages()
+    for message in messages:
+        validator.validate("channel-envelope.schema.json", message.to_payload())
 
     command = host.create_send_command("reply from fake host")
     validator.validate("send-command.schema.json", command.to_payload())
-    ack = demo.send(command)
-    validator.validate("runtime-status.schema.json", ack.to_payload())
+    send_result = demo.send(command)
+    validator.validate("send-ack.schema.json", send_result.to_payload())
 
     summary = {
         "runtime_states": [event.state for event in host.state.runtime_events],
         "message_ids": [event.message_id for event in host.state.messages],
+        "message_media_kinds": [[media.kind for media in event.media] for event in host.state.messages],
         "sent_request_ids": [item.request_id for item in host.state.sent_commands],
+        "send_result_types": [
+            "send_ack" if result.to_payload()["type"] == "send_ack" else "send_error"
+            for result in host.state.send_results
+        ],
         "outbound_blocked_reason": host.state.outbound_blocked_reason,
     }
     print(json.dumps(summary, indent=2))

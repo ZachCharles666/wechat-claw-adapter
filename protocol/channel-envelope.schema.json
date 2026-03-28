@@ -33,10 +33,10 @@
       "type": "string"
     },
     "sender_id": {
-      "type": "string"
+      "type": ["string", "null"]
     },
     "sender_display": {
-      "type": "string"
+      "type": ["string", "null"]
     },
     "text": {
       "type": ["string", "null"]
@@ -48,10 +48,19 @@
         "required": ["kind", "ref"],
         "properties": {
           "kind": {
-            "enum": ["image"]
+            "enum": ["image", "file"]
           },
           "ref": {
             "type": "string"
+          },
+          "mime_type": {
+            "type": ["string", "null"]
+          },
+          "filename": {
+            "type": ["string", "null"]
+          },
+          "size_bytes": {
+            "type": ["integer", "null"]
           }
         },
         "additionalProperties": false

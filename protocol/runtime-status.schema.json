@@ -14,22 +14,16 @@
       "const": "0.1"
     },
     "type": {
-      "enum": ["status", "qr", "login_required", "login_success", "degraded", "error", "capabilities"]
+      "enum": ["capabilities", "login_required", "qr", "login_success", "status", "degraded", "error"]
     },
     "connector_id": {
       "type": "string"
     },
     "state": {
-      "enum": [
-        "starting",
-        "login_required",
-        "qr_pending",
-        "authorizing",
-        "ready",
-        "degraded",
-        "error",
-        "stopped"
-      ]
+      "enum": ["starting", "login_required", "qr_pending", "authorizing", "ready", "degraded", "error", "stopped"]
+    },
+    "message": {
+      "type": ["string", "null"]
     },
     "capabilities": {
       "type": "object",
@@ -48,6 +42,12 @@
         },
         "send_image": {
           "type": "boolean"
+        },
+        "receive_file": {
+          "type": "boolean"
+        },
+        "send_file": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -55,14 +55,16 @@
         "receive_text",
         "send_text",
         "receive_image",
-        "send_image"
+        "send_image",
+        "receive_file",
+        "send_file"
       ],
       "additionalProperties": false
     },
     "expires_at_ms": {
       "type": ["integer", "null"]
     },
-    "message": {
+    "close_reason": {
       "type": ["string", "null"]
     }
   },

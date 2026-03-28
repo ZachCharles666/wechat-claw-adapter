@@ -78,10 +78,10 @@ npx -y @tencent-weixin/openclaw-weixin-cli@latest install
 目前已有内容：
 
 - `protocol/` 下的协议 schema
-- `sdk/python/` 下的 Python host SDK 与本地校验器
+- `sdk/python/` 下的 Python host SDK、本地校验器和显式 transport payload
 - `connectors/weixin/` 下的 QR 登录风格 mock Weixin connector
-- `hosts/` 下的 fake host 与 host adapter skeleton
-- `scripts/` 下的本地 in-memory demo 与 WebSocket demo
+- `hosts/` 下的 fake host、host adapter skeleton 和验证路径
+- `scripts/` 下的本地 in-memory demo 与带 handshake 的 WebSocket demo
 - `tests/` 下覆盖 schema、原型流程和 WebSocket roundtrip 的测试
 
 目前还没有：
@@ -154,23 +154,54 @@ python -m unittest discover -s tests -v
 - normalized inbound message 校验
 - outbound send command 校验
 - runtime lifecycle 与 capability event 校验
+- 显式 `send_ack` / `send_error` outbound result
+- 显式 `hello` / `hello_ack` transport handshake
 - fake host 在 degraded / error 状态下的 fail-closed 行为
 - mock connector 与 host 间的本地 WebSocket roundtrip
 - 多次 send 尝试下的持续会话与 degraded 收口行为
+- 最小 `image + file` media reference contract
+- 基于 `zen-claw` 形态的 host adapter contract 验证路径
 
 ### 当前限制
 
 - WebSocket demo 仍然是本地原型，不是生产 transport
+  - 目前只有本地单 connector / 单 session / 单 host 的演示链路
+  - 已经有最小 handshake 和 send result，但还没有认证、多租户、完整心跳、重连、会话恢复和完整背压系统
 - connector 行为仍然是 mock 驱动，不是厂商 SDK 驱动
+  - 当前 `MockWeixinConnector` 主要用于验证通用 contract
+  - 真实 vendor login、session、media、持久化边界还没有接入到 connector runtime adapter
 - 还没有真实外部 claw 仓库接入
+  - 当前只有 fake host 和 host skeleton，可以验证通用边界，但还不能证明真实 host 集成已经打通
+  - 第一个真实 host 接入更适合做 contract 验证，而不是反向定义协议
 - 当前 demo 的 media 只覆盖 image reference
+  - 还没有扩展到更通用的 `image + file` 最小组合
+  - 也还没有明确 media handoff、upload/download 边界、TTL、缓存与失效策略
 
 ### 下一步
 
-- 用真实 claw host 集成验证通用 contract
-- 在不让单一 host 改写公共协议的前提下补更多 host adapter
-- 扩展当前 text / image 之外的协议覆盖范围
-- 继续收紧更多消息类型与 runtime case 的 schema
+README 里原来的 4 条下一步不是并行项，更合理的推进顺序是：
+
+1. 先继续收紧 schema 和 runtime / transport contract
+   - 明确 protocol version mismatch、runtime event shape、send ack / failure shape
+   - 把当前 demo 中隐含的时序约束变成明确的共享 contract
+2. 再扩 media contract，从 image-only 到最小可复用的 `image + file`
+   - 坚持协议层优先传 media reference，而不是直接内联大文件
+   - 先把 media handoff、下载/上传责任边界和生命周期规则说清楚
+3. 再把 WebSocket transport 从 demo 提升为更正式的原型
+   - 增加版本协商、连接管理、fail-closed closing rules、重复发送与异常处理
+   - 先保持单 connector / 单 session / 单 host，不先扩到多租户
+4. 再把 mock connector 抽象成可替换的真实 runtime adapter
+   - 让 vendor-specific login / session / media 细节留在 connector 内部
+   - host 侧仍然只消费共享协议对象，不暴露厂商 SDK 类型
+5. 完成第一个真实 claw host 集成，用来验证 contract
+   - 只作为验证对象，不允许它改写共享协议
+6. 再接第二个 claw host，反证这套 contract 没有被单一 host 绑死
+
+如果压缩成公开路线图，可以理解为：
+
+- 前置工作：收紧 schema、扩 media、稳定 transport
+- 中期工作：做真实 connector runtime adapter
+- 后续验证：接一个真实 host，再接第二个 host 检验通用性
 
 ### 许可证
 
@@ -237,10 +268,10 @@ This repository is now a runnable prototype baseline rather than a docs-only ske
 What exists today:
 
 - protocol schemas under `protocol/`
-- a Python host SDK and local validator under `sdk/python/`
+- a Python host SDK, local validator, and explicit transport payloads under `sdk/python/`
 - a QR-login style mock Weixin connector under `connectors/weixin/`
-- a fake host and host adapter skeletons under `hosts/`
-- an in-memory demo and a local WebSocket demo under `scripts/`
+- a fake host, host adapter skeletons, and validation paths under `hosts/`
+- an in-memory demo and a handshake-based local WebSocket demo under `scripts/`
 - tests covering schema rules, prototype flow, and WebSocket roundtrip under `tests/`
 
 What does not exist yet:
@@ -313,23 +344,55 @@ Out of scope for now:
 - normalized inbound message validation
 - outbound send command validation
 - runtime lifecycle and capability event validation
+- explicit `send_ack` / `send_error` outbound result handling
+- explicit `hello` / `hello_ack` transport handshake
 - fake-host fail-closed behavior for degraded and error states
 - local WebSocket roundtrip between mock connector and host
 - continued session behavior across multiple send attempts
+- a minimal reusable `image + file` media reference contract
+- a `zen-claw`-style host adapter validation path
 
 ### Current Limitations
 
 - the WebSocket demo is still a local prototype, not a production transport layer
+  - it currently demonstrates a local single-connector, single-session, single-host flow
+  - it now has a minimal handshake and explicit send-result shapes, but still lacks authentication, multi-tenant routing, full heartbeats, reconnect handling, session recovery, and a complete backpressure system
 - connector behavior is mock-driven rather than vendor-backed
+  - the current `MockWeixinConnector` exists to validate the shared contract
+  - real vendor login, session, media, and persistence boundaries are not yet implemented behind a connector runtime adapter
 - no real external claw host repository is integrated yet
+  - fake-host and host skeletons validate the contract shape, but not a live host integration
+  - the first real host should be used to validate the contract, not to redefine it
 - media handling in the demo path is limited to image references
+  - the minimum reusable `image + file` media model is not implemented yet
+  - media handoff, upload/download responsibility, TTL, caching, and expiry policies are still undefined
 
 ### Next Steps
 
-- validate the generic contract against real claw host integrations
-- add more host adapters without letting any single host redefine the shared protocol
-- expand protocol coverage beyond the current text/image demo path
-- tighten schema coverage for more message and runtime cases
+The current roadmap is dependency-ordered rather than parallel:
+
+1. tighten schema coverage and make the runtime / transport contract more explicit
+   - define protocol version mismatch handling, runtime event shapes, and explicit send ack / failure shapes
+   - turn the current demo timing assumptions into an explicit shared contract
+2. expand the media contract from image-only to a minimal reusable `image + file` model
+   - keep large media payloads as references instead of inline transport payloads
+   - define media handoff, download/upload ownership, and lifecycle rules first
+3. upgrade the WebSocket transport from a demo path to a more formal prototype
+   - add version negotiation, connection management, fail-closed closing rules, and repeated-send / error handling
+   - keep the first iteration focused on a single connector, single session, and single host
+4. replace the mock-only connector path with a real runtime adapter boundary
+   - keep vendor-specific login, session, and media details inside the connector
+   - keep the host side limited to shared contract objects
+5. validate the contract against a first real claw host integration
+   - use it as a verification target rather than allowing it to redefine the protocol
+6. validate the same contract against a second claw host
+   - this is the real proof that the adapter core stays generic
+
+As a condensed public roadmap:
+
+- near term: tighten schema, expand media, stabilize transport
+- mid term: introduce a real connector runtime adapter
+- later: validate the shared contract with one real host, then a second one
 
 ### License
 

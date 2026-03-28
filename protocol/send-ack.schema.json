@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://generic-claw-channel-adapter.local/protocol/send-ack.schema.json",
+  "title": "SendAck",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "type",
+    "connector_id",
+    "request_id"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "0.1"
+    },
+    "type": {
+      "const": "send_ack"
+    },
+    "connector_id": {
+      "type": "string"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "message": {
+      "type": ["string", "null"]
+    }
+  },
+  "additionalProperties": false
+}

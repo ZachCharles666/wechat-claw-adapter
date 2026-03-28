@@ -8,10 +8,19 @@ from .serialization import to_payload
 class MediaRef:
     kind: str
     ref: str
+    mime_type: str | None = None
+    filename: str | None = None
+    size_bytes: int | None = None
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any]) -> "MediaRef":
-        return cls(kind=payload["kind"], ref=payload["ref"])
+        return cls(
+            kind=payload["kind"],
+            ref=payload["ref"],
+            mime_type=payload.get("mime_type"),
+            filename=payload.get("filename"),
+            size_bytes=payload.get("size_bytes"),
+        )
 
     def to_payload(self) -> dict[str, Any]:
         return to_payload(self)
@@ -109,3 +118,94 @@ class RuntimeEvent:
         }
         payload.update(self.payload)
         return payload
+
+
+@dataclass(slots=True)
+class SendAck:
+    protocol_version: str
+    connector_id: str
+    request_id: str
+    message: str | None = None
+
+    @classmethod
+    def from_payload(cls, payload: dict[str, Any]) -> "SendAck":
+        return cls(
+            protocol_version=payload["protocol_version"],
+            connector_id=payload["connector_id"],
+            request_id=payload["request_id"],
+            message=payload.get("message"),
+        )
+
+    def to_payload(self) -> dict[str, Any]:
+        payload = to_payload(self)
+        payload["type"] = "send_ack"
+        return payload
+
+
+@dataclass(slots=True)
+class SendError:
+    protocol_version: str
+    connector_id: str
+    request_id: str
+    error_code: str
+    message: str | None = None
+
+    @classmethod
+    def from_payload(cls, payload: dict[str, Any]) -> "SendError":
+        return cls(
+            protocol_version=payload["protocol_version"],
+            connector_id=payload["connector_id"],
+            request_id=payload["request_id"],
+            error_code=payload["error_code"],
+            message=payload.get("message"),
+        )
+
+    def to_payload(self) -> dict[str, Any]:
+        payload = to_payload(self)
+        payload["type"] = "send_error"
+        return payload
+
+
+@dataclass(slots=True)
+class TransportHello:
+    protocol_version: str
+    host_id: str
+    session_id: str
+
+    @classmethod
+    def from_payload(cls, payload: dict[str, Any]) -> "TransportHello":
+        return cls(
+            protocol_version=payload["protocol_version"],
+            host_id=payload["host_id"],
+            session_id=payload["session_id"],
+        )
+
+    def to_payload(self) -> dict[str, Any]:
+        payload = to_payload(self)
+        payload["type"] = "hello"
+        return payload
+
+
+@dataclass(slots=True)
+class TransportHelloAck:
+    protocol_version: str
+    connector_id: str
+    session_id: str
+    message: str | None = None
+
+    @classmethod
+    def from_payload(cls, payload: dict[str, Any]) -> "TransportHelloAck":
+        return cls(
+            protocol_version=payload["protocol_version"],
+            connector_id=payload["connector_id"],
+            session_id=payload["session_id"],
+            message=payload.get("message"),
+        )
+
+    def to_payload(self) -> dict[str, Any]:
+        payload = to_payload(self)
+        payload["type"] = "hello_ack"
+        return payload
+
+
+type SendResult = SendAck | SendError
